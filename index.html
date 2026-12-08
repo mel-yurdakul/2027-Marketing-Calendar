@@ -1,0 +1,252 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>2027 Event Marketing Calendar</title>
+<meta name="claude:search" content="An internal 2027 marketing calendar for CAE and RISE events. Each event sits on its own swimlane with a two-month prep bar leading into it. Events can be dragged along the timeline, edited, added or removed, and a table below lists prep start dates. Looks like a Gantt chart or project timeline.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: internal ops tool, calm and exact
+   IDEA: a production schedule board on the wall of an events team
+   PICTURE: the swimlane timeline itself, full width
+   COLOUR and TYPE: steel panel, CAE teal, RISE navy + cyan; Inter Tight / Inter
+   LAYOUT: modest title + toolbar, timeline, then prep-date table */
+:root{color-scheme:light dark;--bg:light-dark(#eef1f4,#16191c);--panel:light-dark(#fff,#1f2327);--ink:light-dark(#14181c,#e9edf0);--mute:light-dark(#5b6670,#98a3ad);--line:light-dark(#d5dbe0,#2e343a);--cae:#0f766e;--caep:light-dark(#b9e3dd,#1d4a45);--rise:#012060;--risep:light-dark(#c9eef7,#1b3c55);--rise-ink:light-dark(#012060,#7BDFF2);--today:#e8251a}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2{font-family:"Inter Tight",Inter,sans-serif;margin:0;line-height:1.1}
+.wrap{max-width:1400px;margin:0 auto;padding:24px max(3vw,14px) 48px}
+button,input,select{font:inherit;font-size:15px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<style>
+.top{display:flex;flex-wrap:wrap;gap:16px;align-items:flex-end;justify-content:space-between;margin-bottom:16px}
+h1{font-size:clamp(26px,3.4vw,40px)}
+.sub{color:var(--mute);margin-top:6px}
+.tools{display:flex;flex-wrap:wrap;gap:8px}
+.btn{min-height:40px;padding:0 14px;border-radius:8px;border:1px solid var(--line);background:var(--panel);color:var(--ink);cursor:pointer;font-weight:500}
+.btn:hover{border-color:var(--mute)}.btn:focus-visible{outline:2px solid var(--cae);outline-offset:2px}
+.btn.pri{background:var(--rise);color:#fff;border-color:var(--rise)}
+.legend{display:flex;flex-wrap:wrap;gap:16px;font-size:13px;color:var(--mute);margin:0 0 10px}
+.legend i{display:inline-block;width:22px;height:10px;border-radius:3px;margin-right:6px;vertical-align:middle}
+</style>
+<div class="top">
+  <div>
+    <h1>2027 Event Marketing Calendar</h1>
+    <div class="sub">CAE and RISE events with 2-month prep windows · drag an event to move it, click to edit</div>
+  </div>
+  <div class="tools">
+    <button class="btn pri" id="add">+ Add event</button>
+    <button class="btn" id="copy">Copy data</button>
+    <button class="btn" id="reset">Reset to baseline</button>
+  </div>
+</div>
+<div class="legend">
+  <span><i style="background:var(--caep)"></i>CAE prep</span>
+  <span><i style="background:var(--cae)"></i>CAE event</span>
+  <span><i style="background:var(--risep)"></i>RISE prep</span>
+  <span><i style="background:var(--rise)"></i>RISE event</span>
+  <span><i style="background:var(--today);width:2px"></i>Today</span>
+</div>
+
+<style>
+.board{background:var(--panel);border:1px solid var(--line);border-radius:12px;overflow-x:auto}
+.grid{min-width:1100px;position:relative}
+.row{display:grid;grid-template-columns:190px 1fr;border-top:1px solid var(--line);min-height:52px}
+.row.head{border-top:0;min-height:36px;position:sticky;top:0;background:var(--panel);z-index:3}
+.lab{padding:8px 12px;border-right:1px solid var(--line);display:flex;flex-direction:column;justify-content:center;position:sticky;left:0;background:var(--panel);z-index:2}
+.lab b{font-weight:600;font-size:14px}.lab small{color:var(--mute);font-size:12px}
+.grp .lab{font-family:"Inter Tight",sans-serif;font-weight:700;font-size:13px;color:var(--mute)}
+.grp{min-height:30px;background:light-dark(#f6f8fa,#1a1e22)}.grp .lab{background:inherit}
+.lane{position:relative}
+.mon{position:absolute;top:0;bottom:0;border-left:1px solid var(--line);font-size:12px;color:var(--mute);padding:9px 6px;white-space:nowrap}
+.prep,.ev{position:absolute;top:50%;transform:translateY(-50%);border-radius:6px;font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding:0 8px;line-height:26px;height:26px}
+.prep{color:var(--ink)}
+.ev{color:#fff;font-weight:600;cursor:grab;min-width:12px;z-index:1;touch-action:none;box-shadow:0 1px 3px rgba(0,0,0,.25);overflow:visible}
+.ev:focus-visible{outline:2px solid var(--today);outline-offset:2px}
+.ev.drag{cursor:grabbing;opacity:.85}
+.ev span{position:absolute;left:calc(100% + 6px);color:var(--ink);font-weight:500}
+.cae .prep{background:var(--caep)}.cae .ev{background:var(--cae)}
+.rise .prep{background:var(--risep)}.rise .ev{background:var(--rise);outline:1px solid #7BDFF2}
+.today{position:absolute;top:0;bottom:0;width:2px;background:var(--today);z-index:2;pointer-events:none}
+.tip{color:var(--mute);font-size:12px;margin:8px 2px 0}
+</style>
+<div class="board"><div class="grid" id="grid"></div></div>
+<div class="tip">Prep bars always start 2 months before the event start (editable per event). Changes save in this browser only — use “Copy data” to share them.</div>
+
+<style>
+.list{margin-top:32px}
+h2{font-size:22px;margin-bottom:12px}
+table{width:100%;border-collapse:collapse;background:var(--panel);border:1px solid var(--line);border-radius:12px;overflow:hidden}
+th,td{text-align:left;padding:10px 12px;border-top:1px solid var(--line);font-size:14px}
+th{border-top:0;font-size:12px;color:var(--mute);font-weight:600}
+td.d{white-space:nowrap}
+.tag{display:inline-block;padding:2px 8px;border-radius:99px;font-size:12px;font-weight:600;color:#fff}
+.tag.cae{background:var(--cae)}.tag.rise{background:var(--rise)}
+.past td{color:var(--mute)}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 12px;padding-inline-start:8.5em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;color:var(--mute)}.stack tr+tr{border-top:1px solid var(--line)}}
+</style>
+<div class="list">
+  <h2>Prep start dates</h2>
+  <table class="stack">
+    <thead><tr><th>Series</th><th>Event</th><th>Prep starts</th><th>Event dates</th><th>Location</th></tr></thead>
+    <tbody id="tbody"></tbody>
+  </table>
+</div>
+
+<style>
+dialog{border:1px solid var(--line);border-radius:12px;background:var(--panel);color:var(--ink);padding:20px;width:min(420px,92vw)}
+dialog::backdrop{background:rgba(0,0,0,.4)}
+.f{display:grid;gap:12px}.f label{display:grid;gap:4px;font-size:13px;color:var(--mute)}
+.f input,.f select{min-height:40px;padding:6px 10px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);font-size:16px}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.acts{display:flex;gap:8px;justify-content:space-between;margin-top:6px}
+.del{color:var(--today)}
+.toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:8px;font-size:14px;opacity:0;transition:opacity .2s;pointer-events:none}
+.toast.on{opacity:1}
+</style>
+<dialog id="dlg">
+  <form class="f" id="form" method="dialog">
+    <h2 id="dtitle">Edit event</h2>
+    <label>Series<select id="fSeries"><option value="cae">CAE</option><option value="rise">RISE</option></select></label>
+    <label>Event name<input id="fName" required></label>
+    <label>Location<input id="fLoc"></label>
+    <div class="two">
+      <label>Start<input type="date" id="fStart" required></label>
+      <label>End<input type="date" id="fEnd" required></label>
+    </div>
+    <label>Prep lead time (months)<input type="number" id="fLead" min="0" max="6" step="1"></label>
+    <div class="acts">
+      <button type="button" class="btn del" id="fDel">Delete</button>
+      <span style="display:flex;gap:8px"><button type="button" class="btn" id="fCancel">Cancel</button><button class="btn pri" id="fSave">Save</button></span>
+    </div>
+  </form>
+</dialog>
+<div class="toast" id="toast"></div>
+
+</div>
+<script>
+{
+const KEY='ff-mkt-cal-2027-v1';
+const BASE=[
+  {s:'cae',n:'CAE New York City',l:'New York, NY',a:'2027-02-01',b:'2027-02-03'},
+  {s:'cae',n:'CAE Pittsburgh',l:'Pittsburgh, PA',a:'2027-04-06',b:'2027-04-08'},
+  {s:'cae',n:'CAE Chicago',l:'Chicago, IL',a:'2027-05-11',b:'2027-05-13'},
+  {s:'cae',n:'CAE Twin Cities',l:'Minneapolis–St. Paul, MN',a:'2027-08-17',b:'2027-08-19'},
+  {s:'cae',n:'CAE Baltimore',l:'Baltimore, MD',a:'2027-10-05',b:'2027-10-07'},
+  {s:'cae',n:'CAE San Diego',l:'San Diego, CA',a:'2027-10-26',b:'2027-10-28'},
+  {s:'rise',n:'RISE Chicago',l:'Chicago, IL',a:'2027-05-06',b:'2027-05-06'},
+  {s:'rise',n:'RISE Newark',l:'Newark, NJ',a:'2027-07-08',b:'2027-07-08'},
+  {s:'rise',n:'RISE San Diego',l:'San Diego, CA',a:'2027-10-21',b:'2027-10-21'},
+  {s:'rise',n:'RISE TBD',l:'TBD',a:'2027-12-09',b:'2027-12-09'}
+].map((e,i)=>({id:'e'+i,lead:2,...e}));
+
+let data=load();
+const $=id=>document.getElementById(id);
+const grid=$('grid'),tbody=$('tbody');
+const MS=86400000;
+const T0=Date.UTC(2026,11,1),T1=Date.UTC(2028,0,1),SPAN=(T1-T0)/MS;
+const MN=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+const parse=s=>{const[y,m,d]=s.split('-').map(Number);return Date.UTC(y,m-1,d)};
+const fmt=t=>{const d=new Date(t);return d.getUTCFullYear()+'-'+String(d.getUTCMonth()+1).padStart(2,'0')+'-'+String(d.getUTCDate()).padStart(2,'0')};
+const nice=t=>{const d=new Date(t);return MN[d.getUTCMonth()]+' '+d.getUTCDate()+', '+d.getUTCFullYear()};
+const short=t=>{const d=new Date(t);return MN[d.getUTCMonth()]+' '+d.getUTCDate()};
+const pct=t=>((t-T0)/MS/SPAN*100);
+const esc=v=>String(v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]);
+const prepStart=e=>{const d=new Date(parse(e.a));d.setUTCMonth(d.getUTCMonth()-(+e.lead||0));return d.getTime()};
+const now=new Date(),TODAY=Date.UTC(now.getFullYear(),now.getMonth(),now.getDate());
+
+function load(){try{const v=JSON.parse(localStorage.getItem(KEY));if(Array.isArray(v))return v}catch(e){}return structuredClone(BASE)}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(data))}catch(e){}}
+function toast(m){const t=$('toast');t.textContent=m;t.classList.add('on');clearTimeout(toast.h);toast.h=setTimeout(()=>t.classList.remove('on'),1800)}
+
+function months(){let h='';for(let y=2026,m=11;y<2028;){const t=Date.UTC(y,m,1);h+=`<div class="mon" style="left:${pct(t)}%">${MN[m]}${m===0||t===T0?' '+y:''}</div>`;if(++m>11){m=0;y++}}return h}
+function lines(){let h='';for(let y=2026,m=11;y<2028;){h+=`<div class="mon" style="left:${pct(Date.UTC(y,m,1))}%"></div>`;if(++m>11){m=0;y++}}return h}
+
+function render(){
+  data.sort((x,y)=>x.s.localeCompare(y.s)||parse(x.a)-parse(y.a));
+  const bg=lines();
+  let h=`<div class="row head"><div class="lab"></div><div class="lane">${months()}</div></div>`;
+  for(const [s,label] of [['cae','Capital Activation Events (CAE)'],['rise','RISE Events']]){
+    h+=`<div class="row grp"><div class="lab">${label}</div><div class="lane">${bg}</div></div>`;
+    for(const e of data.filter(x=>x.s===s)){
+      const a=parse(e.a),b=parse(e.b)+MS,p=prepStart(e);
+      const range=e.a===e.b?short(a):short(a)+'–'+short(b-MS);
+      h+=`<div class="row ${s}"><div class="lab"><b>${esc(e.n)}</b><small>${esc(range)}</small></div><div class="lane">${bg}
+        ${e.lead>0?`<div class="prep" style="left:${pct(p)}%;width:${pct(a)-pct(p)}%" title="Prep: ${nice(p)} → ${nice(a-MS)}">Prep from ${short(p)}</div>`:''}
+        <div class="ev" tabindex="0" role="button" data-id="${esc(e.id)}" aria-label="${esc(e.n)}, ${esc(range)}. Arrow keys move by a day." style="left:${pct(a)}%;width:${Math.max(pct(b)-pct(a),.4)}%"><span>${esc(e.l||'')}</span></div>
+      </div></div>`;
+    }
+  }
+  if(TODAY>=T0&&TODAY<T1)h+=`<div class="today" style="left:calc(190px + (100% - 190px) * ${pct(TODAY)/100})"></div>`;
+  grid.innerHTML=h;
+  tbody.innerHTML=[...data].sort((x,y)=>prepStart(x)-prepStart(y)).map(e=>{
+    const a=parse(e.a),b=parse(e.b);
+    return `<tr class="${b<TODAY?'past':''}"><td><span class="tag ${e.s}">${e.s.toUpperCase()}</span></td><td>${esc(e.n)}</td><td class="d">${nice(prepStart(e))}</td><td class="d">${e.a===e.b?nice(a):short(a)+' – '+nice(b)}</td><td>${esc(e.l||'')}</td></tr>`}).join('');
+}
+
+function shift(e,days){e.a=fmt(parse(e.a)+days*MS);e.b=fmt(parse(e.b)+days*MS)}
+
+let drag=null;
+grid.addEventListener('pointerdown',ev=>{
+  const el=ev.target.closest('.ev');if(!el)return;
+  const lane=el.parentElement;
+  drag={el,id:el.dataset.id,x:ev.clientX,w:lane.clientWidth,moved:false,orig:el.style.left};
+  el.setPointerCapture(ev.pointerId);el.classList.add('drag');
+});
+grid.addEventListener('pointermove',ev=>{
+  if(!drag)return;const dx=ev.clientX-drag.x;
+  if(Math.abs(dx)>3)drag.moved=true;
+  drag.el.style.left=`calc(${drag.orig} + ${dx}px)`;
+});
+grid.addEventListener('pointerup',ev=>{
+  if(!drag)return;const d=drag;drag=null;d.el.classList.remove('drag');
+  const e=data.find(x=>x.id===d.id);
+  if(!d.moved){openDlg(e);return}
+  const days=Math.round((ev.clientX-d.x)/d.w*SPAN);
+  if(days){shift(e,days);save();render();toast(`${e.n} moved to ${nice(parse(e.a))}`)}else render();
+});
+grid.addEventListener('keydown',ev=>{
+  const el=ev.target.closest('.ev');if(!el)return;
+  const e=data.find(x=>x.id===el.dataset.id);
+  if(ev.key==='Enter'||ev.key===' '){ev.preventDefault();openDlg(e);return}
+  const k={ArrowLeft:-1,ArrowRight:1}[ev.key];if(!k)return;
+  ev.preventDefault();shift(e,k*(ev.shiftKey?7:1));save();render();
+  grid.querySelector(`.ev[data-id="${CSS.escape(e.id)}"]`)?.focus();
+});
+
+const dlg=$('dlg');let editing=null;
+function openDlg(e){
+  editing=e;$('dtitle').textContent=e?'Edit event':'Add event';$('fDel').style.visibility=e?'visible':'hidden';
+  const v=e||{s:'cae',n:'',l:'',a:'2027-06-01',b:'2027-06-01',lead:2};
+  $('fSeries').value=v.s;$('fName').value=v.n;$('fLoc').value=v.l||'';$('fStart').value=v.a;$('fEnd').value=v.b;$('fLead').value=v.lead;
+  dlg.showModal();
+}
+$('form').addEventListener('submit',ev=>{
+  ev.preventDefault();
+  let a=$('fStart').value,b=$('fEnd').value;if(!a||!$('fName').value.trim())return;if(!b||b<a)b=a;
+  const v={s:$('fSeries').value,n:$('fName').value.trim(),l:$('fLoc').value.trim(),a,b,lead:Math.max(0,+$('fLead').value||0)};
+  if(editing)Object.assign(editing,v);else data.push({id:'e'+Date.now(),...v});
+  save();render();dlg.close();toast('Saved');
+});
+$('fCancel').onclick=()=>dlg.close();
+$('fDel').onclick=()=>{if(!editing)return;data=data.filter(x=>x!==editing);save();render();dlg.close();toast('Event deleted')};
+$('add').onclick=()=>openDlg(null);
+$('reset').onclick=()=>{data=structuredClone(BASE);save();render();toast('Reset to baseline')};
+$('copy').onclick=async()=>{
+  const txt=JSON.stringify(data.map(({id,...r})=>r),null,2);
+  try{await navigator.clipboard.writeText(txt);toast('Event data copied')}catch(e){toast('Copy not allowed here')}
+};
+
+render();
+}
+</script>
+</body>
+</html>
