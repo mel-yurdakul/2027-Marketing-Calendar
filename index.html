@@ -145,7 +145,7 @@ const BASE=[
   {s:'rise',n:'RISE Chicago',l:'Chicago, IL',a:'2027-04-27',b:'2027-04-27'},
   {s:'rise',n:'RISE Newark',l:'Rutgers University, Newark, NJ',a:'2027-06-09',b:'2027-06-10'},
   {s:'rise',n:'RISE San Diego',l:'Cooley Law Group',a:'2027-11-04', b:'2027-11-04'},
-  {s:'rise',n:'RISE',l:'Online',a:'2027-10-1'},
+  {s:'rise',n:'RISE',l:'Online',a:'2027-10-01',b:'2027-10-01'},
   {s:'WPO',n:'WPO',l:'Palm Springs',a:'2027-05-12',b:'2027-05-14'}
 ].map((e,i)=>({id:'e'+i,lead:2,...e}));
 
@@ -164,8 +164,17 @@ const esc=v=>String(v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'
 const prepStart=e=>{const d=new Date(parse(e.a));d.setUTCMonth(d.getUTCMonth()-(+e.lead||0));return d.getTime()};
 const now=new Date(),TODAY=Date.UTC(now.getFullYear(),now.getMonth(),now.getDate());
 
-function load(){try{const v=JSON.parse(localStorage.getItem(KEY));if(Array.isArray(v))return v}catch(e){}return structuredClone(BASE)}
-function save(){try{localStorage.setItem(KEY,JSON.stringify(data))}catch(e){}}
+function load(){
+  try {
+    const v=JSON.parse(localStorage.getItem(KEY));
+    if(Array.isArray(v)) {
+      return v
+        .filter(e=>e && typeof e.a==='string' && e.a)
+        .map(e=>({...e,b:typeof e.b==='string' && e.b ? e.b : e.a}));
+    }
+  } catch(e) {}
+  return structuredClone(BASE);}
+   function save(){try{localStorage.setItem(KEY,JSON.stringify(data))}catch(e){}}
 function toast(m){const t=$('toast');t.textContent=m;t.classList.add('on');clearTimeout(toast.h);toast.h=setTimeout(()=>t.classList.remove('on'),1800)}
 
 function months(){let h='';for(let y=2026,m=11;y<2028;){const t=Date.UTC(y,m,1);h+=`<div class="mon" style="left:${pct(t)}%">${MN[m]}${m===0||t===T0?' '+y:''}</div>`;if(++m>11){m=0;y++}}return h}
